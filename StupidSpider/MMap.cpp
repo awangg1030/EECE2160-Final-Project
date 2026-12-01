@@ -97,7 +97,7 @@ uint32_t* MMap::getMotorStart(int motorId) {
 bool MMap::Motor_Reg32_Write(uint32_t motorId, uint32_t regOffset, uint32_t value) {
 	if (m_virtual_base == MAP_FAILED)
 		return false;
-	uint32_t* ptr = getMotorStart(motorId) + regOffset;
+	volatile uint32_t* ptr = getMotorStart(motorId) + regOffset;
 	*ptr = value;
 	return true;
 }
@@ -114,6 +114,6 @@ bool MMap::Motor_Reg32_Write(uint32_t motorId, uint32_t regOffset, uint32_t valu
 uint32_t MMap::Motor_Reg32_Read(uint32_t motorId, uint32_t regOffset) {
 	if (m_virtual_base == MAP_FAILED)
 		return 0;
-	uint32_t* ptr = getMotorStart(motorId) + regOffset;
+	volatile uint32_t* ptr = getMotorStart(motorId) + regOffset;
 	return *ptr;
 }

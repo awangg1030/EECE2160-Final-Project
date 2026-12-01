@@ -1,25 +1,9 @@
-#
-TARGET = spider
-
-CROSS_COMPILE = arm-linux-gnueabihf-
-CFLAGS = -g -Wall -std=gnu++11 -I ${SOCEDS_DEST_ROOT}/ip/altera/hps/altera_hps/hwlib/include
-LDFLAGS =  -g -Wall  -lstdc++  -lrt
-CC = $(CROSS_COMPILE)g++
-
-all: $(TARGET)
-
-server: server.o
-	$(CC) $(LDFLAGS) $^ -o $@
-
-client: client.o
-	$(CC) $(LDFLAGS) $^ -o $@
-
-$(TARGET): Main.o Spider.o SpiderLeg.o ServoMotor.o MMap.o
-	$(CC) $(LDFLAGS)  $^ -o $@ 
-
-%.o : %.cpp
-	$(CC) $(CFLAGS) -c $< -o $@
-
-.PHONY: clean
+.RECIPEPREFIX := >
+CXX = g++
+CXXFLAGS = -Wall -std=gnu++11 -D_FILE_OFFSET_BITS=64
+.PHONY: all clean
+all: spider
+spider: Main.cpp Spider.cpp SpiderLeg.cpp ServoMotor.cpp Stop.h MMap.cpp MMap.h hps_0.h
+>$(CXX) $(CXXFLAGS) Main.cpp MMap.cpp -o spider -lrt
 clean:
-	rm -f $(TARGET) *.a *.o *~
+>rm -f spider *.o
