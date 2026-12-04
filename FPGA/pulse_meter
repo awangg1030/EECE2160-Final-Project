@@ -1,0 +1,35 @@
+// Measures how long a servo-style pulse stays high, in 20 ns clock ticks.
+module pulse_meter (
+    input  wire        clk,     // 50 MHz clock
+    input  wire        rx,      // receiver channel signal
+    output reg  [16:0] width,   // last complete pulse width (50,000 = 1.0 ms)
+    output wire        lost     // 1 if no pulse has ended for 50 ms
+);
+    reg sync1, sync2, prev;     // two-stage synchronizer, plus previous sample
+    reg [16:0] count;           // counts while the pulse is high
+    reg [21:0] idle;            // counts since the last pulse ended
+
+    wire rising  =  sync2 & ~prev;
+    wire falling = ~sync2 &  prev;
+
+    always @(posedge clk) begin
+        sync1 <= rx;                       // synchronize the input to the clock
+        sync2 <= sync1;
+        prev  <= sync2;
+
+        if (rising)                        // new pulse starting: clear the count
+            count <= 17'd0;
+        else if (sync2 && count != 17'h1FFFF)
+            count <= count + 1'b1;         // count while high (stop at max)
+
+        if (falling)                       // pulse ended: latch its width
+            width <= count;
+
+        if (falling)                       // signal-lost timer
+            idle <= 22'd0;
+        else if (idle != 22'd2_500_000)
+            idle <= idle + 1'b1;
+    end
+
+    assign lost = (idle == 22'd2_500_000);  // 2.5 M ticks = 50 ms
+endmodule
