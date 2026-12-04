@@ -10,6 +10,13 @@
 #include <linux/input.h>
 #include <unistd.h>
 
+// Macro to define number of motors based on the presence of PWM18_BASE. 
+// If PWM18_BASE is defined, it sets MMAP_NUM_MOTORS to 19, otherwise it sets it to 18.
+#ifdef PWM18_BASE
+#define MMAP_NUM_MOTORS 19
+#else
+#define MMAP_NUM_MOTORS 18
+#endif
 
 /**
  * This object represents a memory mapped IO interface for a single device. 
@@ -27,7 +34,8 @@ private:
 	uint32_t m_addr_span;
 
  // Use this array to translate MotorIDs to Byte Offsets into the MMIO region.
-	const uint32_t motor_offsets[18] = {
+ // Motor 18 (the laser servo) is included only when PWM18_BASE is defined in hps_0.h.
+	const uint32_t motor_offsets[MMAP_NUM_MOTORS] = {
 		PWM0_BASE,
 		PWM1_BASE,
 		PWM2_BASE,
@@ -46,6 +54,9 @@ private:
 		PWM15_BASE,
 		PWM16_BASE,
 		PWM17_BASE,
+#ifdef PWM18_BASE
+		PWM18_BASE,
+#endif
 	};
 	//creates the memory mapping
 	bool map(uint32_t addr_base, uint32_t addr_span);
@@ -54,7 +65,7 @@ private:
 	/**
 	 * Computes the address of the beginning of the memory
 	 * region which corresponds to the given motor as a 32-bit integer pointer.
-	 * @param motorId - The motor id (between 0 and 17)
+	 * @param motorId - The motor id (between 0 and MMAP_NUM_MOTORS-1)
 	 * @return a pointer to the memory corresponding to the first register of the given motor 
 	 */
 	uint32_t* getMotorStart(int motorId);
@@ -65,6 +76,12 @@ public:
 	bool isMapped();
 	bool Motor_Reg32_Write(uint32_t motorId, uint32_t regOffset, uint32_t value);
 	uint32_t Motor_Reg32_Read(uint32_t motorId, uint32_t regOffset);
+
+	// These methods are for reading and writing to registers of devices that are not motors. 
+	// They take a device base address (a *_BASE macro from hps_0.h, e.g. RC_PWM_IN_BASE)
+	// and a 32-bit register index as parameters.
+	bool Reg32_Write(uint32_t deviceBase, uint32_t regOffset, uint32_t value);
+	uint32_t Reg32_Read(uint32_t deviceBase, uint32_t regOffset);
 };
 
 #endif /* MMAP_H_ */
