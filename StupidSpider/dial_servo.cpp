@@ -5,13 +5,16 @@
 #include <cstdio>
 #include <unistd.h>
 #include "MMap.h"
+#include "Stop.h"
 #include "RCReceiver.h"
 #include "Laser.h"
 
-const int DIAL_CH = 2;                 // receiver channel the dial is on
-
-static volatile sig_atomic_t stopRequested = 0;
+// Stop.h declares this as extern; every program must define it exactly once.
+// Ctrl+C sets it, and CheckStop() / Pause() then throw StopRequested.
+volatile sig_atomic_t stopRequested = 0;
 static void onSigint(int) { stopRequested = 1; }
+
+const int DIAL_CH = 2;                 // FPGA capture input that receiver CH6 is wired to
 
 int main() {
     std::signal(SIGINT, onSigint);
@@ -26,27 +29,31 @@ int main() {
     // From your A3 measurements: min, center, max, deadband (ticks), reverse
     rc.setCalibration(DIAL_CH, {55000, 75000, 95000, 500, false});
 
-    Laser laser(map, 18, 90.0f);
+    try {
+        Laser laser(map, 18, 90.0f);
 
-    int printDiv = 0;
-    while (!stopRequested) {
-        rc.update();
+        int printDiv = 0;
+        while (!stopRequested) {
+            rc.update();
 
-        if (rc.valid(DIAL_CH)) laser.aimNormalized(rc.value(DIAL_CH));
-        else                   laser.center();          // failsafe: no signal
+            if (rc.valid(DIAL_CH)) laser.aimNormalized(rc.value(DIAL_CH));
+            else                   laser.center();      // failsafe: no signal
 
-        laser.update();
+            laser.update();                             // throws StopRequested after Ctrl+C
 
-        if (++printDiv >= 10) {
-            printDiv = 0;
-            std::printf("dial=%7.1f us  valid=%d  angle=%6.1f\n",
-                        rc.micros(DIAL_CH), rc.valid(DIAL_CH), laser.angle());
-            std::fflush(stdout);
+            if (++printDiv >= 10) {
+                printDiv = 0;
+                std::printf("dial=%7.1f us  valid=%d  angle=%6.1f\n",
+                            rc.micros(DIAL_CH), rc.valid(DIAL_CH), laser.angle());
+                std::fflush(stdout);
+            }
+            usleep(20000);                              // one RC frame
         }
-        usleep(20000);                 // one RC frame
+        laser.stop();
+    } catch (const StopRequested&) {
+        // Ctrl+C: the Laser destructor has already turned the beam off and parked the servo
     }
 
-    laser.stop();
     std::printf("\nStopped.\n");
     return 0;
 }
