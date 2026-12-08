@@ -18,6 +18,7 @@
 
 struct PadState {
     float forward = 0, turn = 0;
+    float lt = 0, rt = 0;
     bool arm = false, stop = false, reset = false;
 };
 
@@ -29,7 +30,7 @@ public:
 
 class USBPad : public Pad {
     int fd = -1;
-    input_absinfo ly{}, rx{};
+    input_absinfo ly{}, rx{}, lt{}, rt{};
     bool stopLatched = false;
     static bool bit(const unsigned char* bits, int code) {
         return (bits[code / 8] >> (code % 8)) & 1;
@@ -40,12 +41,19 @@ class USBPad : public Pad {
         double value = (a.value - (a.minimum + half)) / half;
         return value < -1 ? -1 : value > 1 ? 1 : value;
     }
+    static float trigger(const input_absinfo& a) {
+        double span = double(a.maximum) - a.minimum;
+        if (span <= 0) throw std::runtime_error("Invalid trigger axis range");
+        double value = (a.value - double(a.minimum)) / span;
+        return value < 0 ? 0 : value > 1 ? 1 : value;
+    }
     bool compatible(int candidate) {
         unsigned char absBits[(ABS_MAX / 8) + 1] = {};
         unsigned char keyBits[(KEY_MAX / 8) + 1] = {};
         return ioctl(candidate, EVIOCGBIT(EV_ABS, sizeof(absBits)), absBits) >= 0 &&
                ioctl(candidate, EVIOCGBIT(EV_KEY, sizeof(keyBits)), keyBits) >= 0 &&
                bit(absBits, ABS_Y) && bit(absBits, ABS_RX) &&
+               bit(absBits, ABS_Z) && bit(absBits, ABS_RZ) &&
                bit(keyBits, BTN_SOUTH) && bit(keyBits, BTN_EAST) &&
                bit(keyBits, BTN_START) && bit(keyBits, BTN_X);
     }
@@ -97,10 +105,14 @@ public:
         unsigned char keys[(KEY_MAX / 8) + 1] = {};
         if (ioctl(fd, EVIOCGABS(ABS_Y), &ly) < 0 ||
             ioctl(fd, EVIOCGABS(ABS_RX), &rx) < 0 ||
+            ioctl(fd, EVIOCGABS(ABS_Z), &lt) < 0 ||
+            ioctl(fd, EVIOCGABS(ABS_RZ), &rt) < 0 ||
             ioctl(fd, EVIOCGKEY(sizeof(keys)), keys) < 0)
             throw std::runtime_error("Xbox input unavailable");
         s.forward = -normalized(ly);
         s.turn = normalized(rx);
+        s.lt = trigger(lt);
+        s.rt = trigger(rt);
         s.arm = bit(keys, BTN_SOUTH);
         s.stop = stopLatched || bit(keys, BTN_EAST) || bit(keys, BTN_START);
         // The USB xpad driver uses the historical BTN_X alias (BTN_NORTH).
@@ -110,11 +122,11 @@ public:
     }
 };
 
-// Optional Windows XInput relay: fixed 4-byte frames over a single TCP connection.
+// Optional Windows XInput relay: fixed 6-byte frames over a single TCP connection.
 // A lost connection or missing heartbeat requires a manual restart and re-arm.
 class RelayPad : public Pad {
     int listener = -1, fd = -1;
-    unsigned char bytes[4]{};
+    unsigned char bytes[6]{};
     int used = 0;
     bool received = false;
     PadState last;
@@ -176,14 +188,16 @@ public:
                 throw std::runtime_error("Windows relay read failed");
             }
             used += n;
-            if (used != 4) continue;
-            if (bytes[0] != 0x58 || bytes[1] > 200 || bytes[2] > 200 || (bytes[3] & ~7u))
+            if (used != 6) continue;
+            if (bytes[0] != 0x59 || bytes[1] > 200 || bytes[2] > 200 || (bytes[3] & ~7u))
                 throw std::runtime_error("Invalid relay frame");
             last.forward = (int(bytes[1]) - 100) / 100.0f;
             last.turn = (int(bytes[2]) - 100) / 100.0f;
             last.arm = bytes[3] & 1;
             last.stop = bytes[3] & 2;
             last.reset = bytes[3] & 4;
+            last.lt = bytes[4] / 255.0f;
+            last.rt = bytes[5] / 255.0f;
             stopSeen = stopSeen || last.stop;
             used = 0;
             received = true;

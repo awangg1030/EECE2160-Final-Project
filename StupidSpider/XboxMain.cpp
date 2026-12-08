@@ -5,9 +5,11 @@
 #include <csignal>
 #include "Spider.cpp"
 #include "XboxInput.h"
+#include "AuxServo.h"
 
 volatile sig_atomic_t stopRequested = 0;
 Pad* activePad = nullptr;
+AuxServo* activeServo = nullptr;
 PadState state;
 const float DEADZONE = 0.25f;
 
@@ -19,6 +21,7 @@ void CheckController()
         throw std::runtime_error("Controller input lost");
     if (state.stop)
         throw std::runtime_error("Emergency stop pressed");
+    if (activeServo) activeServo->update(state.lt, state.rt);
 }
 
 int main(int argc, char* argv[])
@@ -52,6 +55,7 @@ int main(int argc, char* argv[])
                 CheckStop();
                 if (pad->update(state))
                     std::cout << "Forward: " << state.forward << " | Turn: " << state.turn
+                              << " | LT: " << state.lt << " | RT: " << state.rt
                               << " | A: " << state.arm << " | Stop: " << state.stop
                               << " | X: " << state.reset << std::endl;
                 Pause(100);
@@ -60,7 +64,8 @@ int main(int argc, char* argv[])
 
         std::cout << "Support the spider. Release A, then press A to stand up.\n"
                   << "B / Menu / Ctrl+C: stop and disable motors.\n"
-                  << "Left stick Y: forward/back; right stick X: turn; X: reset.\n";
+                  << "Left stick Y: forward/back; right stick X: turn; X: reset.\n"
+                  << "LT/RT: auxiliary servo left/right (if configured).\n";
         bool released = false;
         while (true)
         {
@@ -71,7 +76,7 @@ int main(int argc, char* argv[])
                 if (!state.arm) released = true;
                 if (released && state.arm &&
                     std::fabs(state.forward) < DEADZONE &&
-                    std::fabs(state.turn) < DEADZONE) break;
+                    std::fabs(state.turn) < DEADZONE && state.lt < 0.10f && state.rt < 0.10f) break;
             }
             Pause(20);
         }
@@ -81,6 +86,9 @@ int main(int argc, char* argv[])
         Spider spider;
         spider.Init();
         spider.Standup();
+        AuxServo aux;
+        if (aux.available()) activeServo = &aux;
+        else std::cout << "Auxiliary servo unavailable: PWM18_BASE missing from hps_0.h. Walking remains enabled.\n";
         std::cout << "Ready. Release sticks to finish the current step and idle.\n";
 
         int previous = -1;

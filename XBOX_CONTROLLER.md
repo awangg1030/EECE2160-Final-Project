@@ -28,14 +28,14 @@ sudo ./spider_xbox
 
 If xpad is built into the kernel, modprobe may report that no module exists; check for the input device anyway. If no compatible input device appears, the installed kernel may not support your controller. Use Option 2 instead. The program auto-detects compatible Xbox devices. If necessary use `sudo ./spider_xbox --device /dev/input/eventN` (replace N with the correct event number).
 
-Test mode never accesses FPGA registers. Confirm that left stick up produces positive Forward, down negative; right stick right produces positive Turn, left negative; A, B/Menu, and X show the appropriate flags. The USB path assumes the standard Linux xpad button/axis mapping; do not proceed if the test disagrees.
+Test mode never accesses FPGA registers. Confirm that left stick up produces positive Forward, down negative; right stick right produces positive Turn, left negative; LT and RT each range from 0 to 1; A, B/Menu, and X show the appropriate flags. The USB path assumes the standard Linux xpad button/axis mapping; do not proceed if the test disagrees.
 
 Exit test mode with Ctrl+C, support the robot, then:
 ```sh
 sudo ./spider_xbox --run
 ```
 
-Release A, center the sticks, then press A. The spider initializes and stands using the existing routines. If using a manually selected device, append the same --device option to --run.
+Release A and both triggers, center the sticks, then press A. The spider initializes and stands using the existing routines. If using a manually selected device, append the same --device option to --run.
 
 ## Option 2: Wireless via Windows laptop
 
@@ -63,6 +63,9 @@ Restart the Windows command. Release A and press A with centered sticks to stand
 | Left stick up/down | Forward/backward |
 | Right stick left/right | Turn left/right (turn takes priority) |
 | X | Reset to standing pose |
+| LT | Move auxiliary servo left |
+| RT | Move auxiliary servo right |
+| Both triggers released | Hold auxiliary servo position |
 | B or Menu | Emergency software stop; disable servo PWM and exit |
 | Ctrl+C | Stop and disable servo PWM |
 | Sticks released | Finish current gait step and idle |
@@ -78,3 +81,9 @@ Stick dead zone is 25%. The existing gait uses fixed-size steps; this is not pro
 - Do not attempt live testing on the floor until the controller-only tests and supported-robot emergency stop tests pass.
 
 Hardware compatibility and actual motion must be verified on your board. The original RC code remains available on main and in this branch.
+
+## Auxiliary servo (LT / RT)
+
+LT and RT move the optional auxiliary servo in opposite directions at up to 30 degrees/second; releasing them holds the last position. Travel is initially limited to +/-60 degrees around neutral. Both equal trigger pressures cancel. Trigger control works during gait waits and in USB and Windows relay modes. The servo stops receiving PWM on normal shutdown. The relay frame has changed to six bytes, so update both the board executable and the laptop script together.
+
+**Hardware limitation:** this branch's checked-in `hps_0.h`, Qsys system, and top-level design do not define PWM18 (only motors 0–17). The auxiliary output is deliberately disabled in that configuration; test mode still shows both triggers and walking still works. To enable an additional servo, first obtain the matching, verified FPGA design and generated header that expose PWM18 and a physical servo output, then rebuild. Never invent a register address or reuse a leg motor. Keep any beam source physically disconnected during servo tests; this program does not enable or control a beam. Verify direction and safe mechanical travel with a supported, unpowered-load test before operating.

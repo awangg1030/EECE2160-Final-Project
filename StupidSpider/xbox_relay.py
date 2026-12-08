@@ -50,13 +50,13 @@ def main():
                 stop = bool(p.buttons & (0x2000 | 0x0010))
                 reset = bool(p.buttons & 0x4000)
                 flags = int(arm) | (int(stop) << 1) | (int(reset) << 2)
-                sock.sendall(bytes((0x58, axis(p.ly), axis(p.rx), flags)))
+                sock.sendall(bytes((0x59, axis(p.ly), axis(p.rx), flags, p.lt, p.rt)))
                 if stop:
                     break
                 time.sleep(0.02)
         finally:
             try:
-                sock.sendall(bytes((0x58, 100, 100, 2)))
+                sock.sendall(bytes((0x59, 100, 100, 2, 0, 0)))
             except OSError:
                 pass
     print("Relay stopped.")
