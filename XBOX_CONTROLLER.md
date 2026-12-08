@@ -86,4 +86,19 @@ Hardware compatibility and actual motion must be verified on your board. The ori
 
 LT and RT move the optional auxiliary servo in opposite directions at up to 30 degrees/second; releasing them holds the last position. Travel is initially limited to +/-60 degrees around neutral. Both equal trigger pressures cancel. Trigger control works during gait waits and in USB and Windows relay modes. The servo stops receiving PWM on normal shutdown. The relay frame has changed to six bytes, so update both the board executable and the laptop script together.
 
-**Hardware limitation:** this branch's checked-in `hps_0.h`, Qsys system, and top-level design do not define PWM18 (only motors 0–17). The auxiliary output is deliberately disabled in that configuration; test mode still shows both triggers and walking still works. To enable an additional servo, first obtain the matching, verified FPGA design and generated header that expose PWM18 and a physical servo output, then rebuild. Never invent a register address or reuse a leg motor. Keep any beam source physically disconnected during servo tests; this program does not enable or control a beam. Verify direction and safe mechanical travel with a supported, unpowered-load test before operating.
+**New FPGA source:** `soc_system.qsys` now adds PWM18 at lightweight bridge offset `0x220`, using the existing TERASIC_PWM_EX core. `DE10_NANO_SPIDER.v` routes PWM18 to `GPIO_0[0]` (JP1 pin 1), replacing the old RC input on that pin. Disconnect the RC receiver before programming or connecting the servo. The 18 leg outputs on GPIO_1 are unchanged. The original checked-in `.sof`, `.sopcinfo` and `hps_0.h` are still old generated artifacts; regenerate them before using LT/RT with the new servo. System ID 216018 is checked before the auxiliary servo writes any registers. Keep any beam source physically disconnected; this is servo-only control.
+
+### Quartus 18.1 build
+
+1. Open your existing working Quartus project (the repo does not contain all QPF/QSF/IP source files). Back it up. Replace its `soc_system.qsys` and `DE10_NANO_SPIDER.v` with the branch versions, retaining the existing IP catalog and board pin constraints.
+2. In Platform Designer, open `soc_system.qsys` and verify `pwm18` is connected to the lightweight HPS master, clock, reset, and exported as `pwm18_conduit_end`, with address `0x220`. Verify sysid ID 216018. Generate HDL.
+3. Compile in Quartus and program the newly generated SOF, not the old checked-in one. Regenerate the HPS header using `sopc-create-header-files soc_system.sopcinfo --single hps_0.h --module hps_0` in the EDS shell (use the newly generated .sopcinfo). Verify `PWM18_BASE 0x220` and `SYSID_QSYS_ID 216018`, then copy that header into StupidSpider and rebuild `make xbox`.
+4. With the servo disconnected, use an oscilloscope to check JP1 GPIO_0[0] and ground for a 20 ms period and approximately 1.5 ms neutral pulse after arming, with LT/RT changing pulse width. Connect the servo only after confirming the signal, direction and mechanical limits.
+
+### Three-wire servo wiring
+
+- Signal (typically yellow/orange/white) to JP1 pin 1 / GPIO_0[0] (3.3 V PWM); verify that your servo accepts 3.3 V logic.
+- Red to a separate regulated servo supply of the voltage specified by the servo (often 5 V). Never connect power to a GPIO signal pin.
+- Brown/black to supply ground and board ground (JP1 pin 12 is GND). Power off before wiring. Verify the pin-1 marking on your board; never power the servo from the FPGA I/O pin.
+
+The old generated FPGA artifacts are deliberately retained for backup. No Quartus compilation or physical verification was performed in this environment.

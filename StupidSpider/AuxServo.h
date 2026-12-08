@@ -1,6 +1,7 @@
 #pragma once
 #include <chrono>
 #include <cmath>
+#include <iostream>
 #include "ServoMotor.h"
 
 // Optional, generic auxiliary servo only. No beam or other output is enabled.
@@ -18,6 +19,15 @@ public:
 #ifdef PWM18_BASE
     AuxServo() : motor(map, 18, 60.0f) {
         if (!map.isMapped()) throw std::runtime_error("Auxiliary servo mapping failed");
+#if defined(SYSID_QSYS_BASE)
+        // Never write a PWM18 address on the old RC image.
+        if (map.Reg32_Read(SYSID_QSYS_BASE, 0) != 216018u) {
+            std::cerr << "Auxiliary servo disabled: FPGA system ID mismatch.\n";
+            return;
+        }
+#else
+        return; // no way to verify the loaded FPGA design
+#endif
         motor.Disable();
         try {
             motor.Prepare(1525);

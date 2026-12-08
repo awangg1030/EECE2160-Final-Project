@@ -122,7 +122,9 @@ module DE10_NANO_SPIDER(
 //=======================================================
 //  REG/WIRE declarations
 //=======================================================
-wire [17:0] pwm;
+wire [18:0] pwm;
+// Xbox auxiliary servo: JP1 GPIO_0[0]; remove the RC receiver from this pin.
+assign GPIO_0[0] = pwm[18];
 //////////LegRF//////////
 assign  GPIO_1[9]  = pwm[0];
 assign  GPIO_1[10] = pwm[1];
@@ -154,7 +156,7 @@ assign  GPIO_1[23] = pwm[17];
 //=======================================================
 
 soc_system u0 (
-    .rc_input_export({GPIO_0[3], 1'b0, GPIO_0[1], GPIO_0[0]}),
+    .rc_input_export({GPIO_0[3], 1'b0, GPIO_0[1], 1'b0}),
     //Clock&Reset
     .clk_clk                               ( FPGA_CLK1_50        ), //                            clk.clk
     .reset_reset_n                         ( 1'b1                ), //                          reset.reset_n
@@ -254,7 +256,8 @@ soc_system u0 (
     .pwm14_conduit_end_export              ( pwm[14]             ), //              pwm14_conduit_end.writeresponsevalid_n
     .pwm15_conduit_end_export              ( pwm[15]             ), //              pwm15_conduit_end.writeresponsevalid_n
     .pwm16_conduit_end_export              ( pwm[16]             ), //              pwm16_conduit_end.writeresponsevalid_n
-    .pwm17_conduit_end_export              ( pwm[17]             )  //              pwm17_conduit_end.writeresponsevalid_n
+    .pwm17_conduit_end_export              ( pwm[17]             ) , //              pwm17_conduit_end.writeresponsevalid_n
+    .pwm18_conduit_end_export               ( pwm[18]             )
 );
 
 

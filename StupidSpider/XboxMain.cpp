@@ -88,7 +88,7 @@ int main(int argc, char* argv[])
         spider.Standup();
         AuxServo aux;
         if (aux.available()) activeServo = &aux;
-        else std::cout << "Auxiliary servo unavailable: PWM18_BASE missing from hps_0.h. Walking remains enabled.\n";
+        else std::cout << "Auxiliary servo unavailable: regenerate the matching header and program the new GPIO_0 FPGA image. Walking remains enabled.\n";
         std::cout << "Ready. Release sticks to finish the current step and idle.\n";
 
         int previous = -1;
