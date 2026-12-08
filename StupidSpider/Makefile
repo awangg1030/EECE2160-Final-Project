@@ -3,7 +3,7 @@
 CXX = g++
 CXXFLAGS = -Wall -std=gnu++11 -D_FILE_OFFSET_BITS=64
 
-.PHONY: all wireless clean
+.PHONY: all wireless xbox clean
 
 all: spider
 
@@ -18,5 +18,10 @@ spider_wireless: WirelessMain.cpp RCReceiver.cpp RCReceiver.h Spider.cpp SpiderL
 dial_servo: dial_servo.cpp RCReceiver.cpp Laser.cpp MMap.cpp
 >$(CXX) $(CXXFLAGS) -O2 -o $@ $^
 
+xbox: spider_xbox
+
+spider_xbox: XboxMain.cpp XboxInput.h Spider.cpp SpiderLeg.cpp ServoMotor.cpp ServoMotor.h Stop.h MMap.cpp MMap.h hps_0.h
+>$(CXX) $(CXXFLAGS) XboxMain.cpp MMap.cpp -o spider_xbox -lrt
+
 clean:
->rm -f spider spider_wireless dial_servo *.o
+>rm -f spider spider_wireless spider_xbox dial_servo *.o
