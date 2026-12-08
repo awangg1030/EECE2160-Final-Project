@@ -514,6 +514,27 @@
          type = "String";
       }
    }
+   element pwm18
+   {
+      datum _sortIndex
+      {
+         value = "28";
+         type = "int";
+      }
+   }
+   element pwm18.avalon_slave_0
+   {
+      datum _lockedAddress
+      {
+         value = "1";
+         type = "boolean";
+      }
+      datum baseAddress
+      {
+         value = "544";
+         type = "String";
+      }
+   }
    element rc_pwm_in
    {
       datum _sortIndex
@@ -633,6 +654,11 @@
  <interface
    name="pwm17_conduit_end"
    internal="pwm17.conduit_end"
+   type="conduit"
+   dir="end" />
+ <interface
+   name="pwm18_conduit_end"
+   internal="pwm18.conduit_end"
    type="conduit"
    dir="end" />
  <interface
@@ -1321,6 +1347,7 @@
  <module name="pwm15" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
  <module name="pwm16" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
  <module name="pwm17" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
+ <module name="pwm18" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
  <module name="pwm2" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
  <module name="pwm3" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
  <module name="pwm4" kind="TERASIC_PWM_EX" version="1.0" enabled="1" />
@@ -1335,7 +1362,7 @@
    kind="altera_avalon_sysid_qsys"
    version="18.1"
    enabled="1">
-  <parameter name="id" value="0" />
+  <parameter name="id" value="216018" />
  </module>
  <connection
    kind="avalon"
@@ -1344,6 +1371,15 @@
    end="pwm17.avalon_slave_0">
   <parameter name="arbitrationPriority" value="1" />
   <parameter name="baseAddress" value="0x0000" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="hps_0.h2f_lw_axi_master"
+   end="pwm18.avalon_slave_0">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0220" />
   <parameter name="defaultConnection" value="false" />
  </connection>
  <connection
@@ -1719,6 +1755,15 @@
    kind="avalon"
    version="18.1"
    start="master_non_sec.master"
+   end="pwm18.avalon_slave_0">
+  <parameter name="arbitrationPriority" value="1" />
+  <parameter name="baseAddress" value="0x0220" />
+  <parameter name="defaultConnection" value="false" />
+ </connection>
+ <connection
+   kind="avalon"
+   version="18.1"
+   start="master_non_sec.master"
    end="sysid_qsys.control_slave">
   <parameter name="arbitrationPriority" value="1" />
   <parameter name="baseAddress" value="0x0158" />
@@ -1793,6 +1838,7 @@
  <connection kind="clock" version="18.1" start="clk_50.clk" end="pwm15.clock" />
  <connection kind="clock" version="18.1" start="clk_50.clk" end="pwm16.clock" />
  <connection kind="clock" version="18.1" start="clk_50.clk" end="pwm17.clock" />
+ <connection kind="clock" version="18.1" start="clk_50.clk" end="pwm18.clock" />
  <connection kind="clock" version="18.1" start="clk_50.clk" end="rc_pwm_in.clock" />
  <connection
    kind="clock"
@@ -1910,6 +1956,11 @@
    version="18.1"
    start="clk_50.clk_reset"
    end="pwm17.reset" />
+ <connection
+   kind="reset"
+   version="18.1"
+   start="clk_50.clk_reset"
+   end="pwm18.reset" />
  <connection
    kind="reset"
    version="18.1"
