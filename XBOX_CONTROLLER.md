@@ -1,6 +1,6 @@
 # Xbox Controller — EECE 2160 Spider
 
-This branch adds a new Linux executable, `spider_xbox`, without changing the existing FPGA bitstream, PWM addresses, servo calibration, or gait. Do not run the original spider executable at the same time. Keep a physical power cutoff accessible: disabling PWM can cause the spider to collapse. Support it before the first powered test.
+This branch adds a new Linux executable, `spider_xbox`, while preserving the existing 18 leg PWM addresses, servo calibration, and gait. The optional GPIO_0 auxiliary servo requires the new FPGA source to be compiled. Do not run the original spider executable at the same time. Keep a physical power cutoff accessible: disabling PWM can cause the spider to collapse. Support it before the first powered test.
 
 ## Build on the board
 
@@ -13,7 +13,7 @@ make xbox
 cd StupidSpider
 ```
 
-If git is unavailable on the board, clone or download the branch on a computer, copy the files via SFTP to a writable board directory, then run the build there. The executable must be built for the board's Linux ARM architecture, not Windows. No additional Quartus changes are required for this branch if the current FPGA configuration works.
+If git is unavailable on the board, clone or download the branch on a computer, copy the files via SFTP to a writable board directory, then run the build there. The executable must be built for the board's Linux ARM architecture, not Windows. The old FPGA image is sufficient for walking only. For LT/RT servo operation, follow the Quartus build instructions below.
 
 ## Option 1: USB (recommended first)
 
