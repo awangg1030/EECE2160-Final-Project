@@ -72,7 +72,7 @@ int main(int argc, char* argv[])
                   << "B / Menu / Ctrl+C: stop and disable motors.\n"
                   << "Left stick Y: forward/back; right stick X: turn; X: reset.\n"
                   << "LT/RT: auxiliary servo left/right (if configured).\n"
-                  << "D-pad up/down: walking speed +/-5 percentage points.\n";
+                  << "D-pad up/down: leg motion speed +/-5 percentage points (50-200%).\n";
         bool released = false;
         while (true)
         {

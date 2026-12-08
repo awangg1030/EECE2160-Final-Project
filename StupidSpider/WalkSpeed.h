@@ -1,6 +1,7 @@
 #pragma once
+#include <stdint.h>
 
-// Speed setting is a cadence multiplier, not a measured ground speed.
+// Speed setting scales both the PWM core's commanded slew rate and gait delay.
 class WalkSpeed {
     int percent_ = 100;
 public:
@@ -8,12 +9,13 @@ public:
     bool adjust(int delta) {
         int next = percent_ + 5 * delta;
         if (next < 50) next = 50;
-        if (next > 150) next = 150;
+        if (next > 200) next = 200;
         bool changed = next != percent_;
         percent_ = next;
         return changed;
     }
     int settleMs() const { return (25000 + percent_ / 2) / percent_; }
+    uint32_t slewRate(uint32_t base) const { return (base * uint32_t(percent_) + 50u) / 100u; }
 };
 
 class SpeedButtons {

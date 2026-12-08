@@ -7,6 +7,21 @@ class Spider
     int next = 0;
     int direction = 0;
     WalkSpeed walkingSpeed;
+    uint32_t appliedSlew = ServoMotor::SLOW_SPEED;
+
+    // Register 2 sets the PWM core adjustment speed. Change it only between
+    // completed gait phases, never alter the period or joint angle limits.
+    void SetLegSlew(uint32_t slew)
+    {
+        if (slew == appliedSlew) return;
+        for (int i = 0; i < 18; i++)
+        {
+            CheckStop();
+            if (!map.Motor_Reg32_Write(i, 2, slew))
+                throw std::runtime_error("Leg speed register write failed");
+        }
+        appliedSlew = slew;
+    }
     const int groups[2][3] = {{0,4,2},{3,1,5}};
     const float hip[6] = {-20,0,20,-20,0,20};
     const float down = 45, up = 60, ankle = 45;
@@ -40,6 +55,7 @@ class Spider
     {
         if (direction != 0 && direction != dir) Reset();
         const int settle = walkingSpeed.settleMs();
+        SetLegSlew(walkingSpeed.slewRate(ServoMotor::SLOW_SPEED));
         Knees(next, up); WaitReady(settle);
         Hips(next, right, left);
         Hips(1-next, -right, -left); WaitReady(settle);
@@ -64,6 +80,7 @@ public:
     {
         StopAll();
         for (int i = 0; i < 6; i++) legs[i].Prepare();
+        appliedSlew = ServoMotor::SLOW_SPEED;
         Pause(100);
         for (int i = 0; i < 6; i++) legs[i].Enable();
         WaitReady();
@@ -71,6 +88,7 @@ public:
     }
     void Standup()
     {
+        SetLegSlew(ServoMotor::SLOW_SPEED);
         for (int step = 1; step <= 9; step++)
         {
             for (int i = 0; i < 6; i++)
@@ -90,6 +108,7 @@ public:
     }
     void Reset()
     {
+        SetLegSlew(ServoMotor::SLOW_SPEED);
         for (int group = 0; group < 2; group++)
         {
             Knees(group, up); WaitReady();
