@@ -10,6 +10,7 @@
 volatile sig_atomic_t stopRequested = 0;
 Pad* activePad = nullptr;
 AuxServo* activeServo = nullptr;
+Spider* activeSpider = nullptr;
 PadState state;
 const float DEADZONE = 0.25f;
 
@@ -22,6 +23,8 @@ void CheckController()
     if (state.stop)
         throw std::runtime_error("Emergency stop pressed");
     if (activeServo) activeServo->update(state.lt, state.rt);
+    if (activeSpider && state.speedDelta && activeSpider->AdjustWalkingSpeed(state.speedDelta))
+        std::cout << "Walking speed setting: " << activeSpider->WalkingSpeedPercent() << "%" << std::endl;
 }
 
 int main(int argc, char* argv[])
@@ -49,15 +52,18 @@ int main(int argc, char* argv[])
 
         if (!run)
         {
+            WalkSpeed testSpeed;
             std::cout << "Test mode: no FPGA access or servo movement.\n";
             while (true)
             {
                 CheckStop();
-                if (pad->update(state))
+                if (pad->update(state)) {
+                    testSpeed.adjust(state.speedDelta);
                     std::cout << "Forward: " << state.forward << " | Turn: " << state.turn
                               << " | LT: " << state.lt << " | RT: " << state.rt
                               << " | A: " << state.arm << " | Stop: " << state.stop
-                              << " | X: " << state.reset << std::endl;
+                              << " | X: " << state.reset << " | Speed: " << testSpeed.percent() << "%" << std::endl;
+                }
                 Pause(100);
             }
         }
@@ -65,7 +71,8 @@ int main(int argc, char* argv[])
         std::cout << "Support the spider. Release A, then press A to stand up.\n"
                   << "B / Menu / Ctrl+C: stop and disable motors.\n"
                   << "Left stick Y: forward/back; right stick X: turn; X: reset.\n"
-                  << "LT/RT: auxiliary servo left/right (if configured).\n";
+                  << "LT/RT: auxiliary servo left/right (if configured).\n"
+                  << "D-pad up/down: walking speed +/-5 percentage points.\n";
         bool released = false;
         while (true)
         {
@@ -87,8 +94,13 @@ int main(int argc, char* argv[])
         spider.Init();
         spider.Standup();
         AuxServo aux;
-        if (aux.available()) activeServo = &aux;
-        else std::cout << "Auxiliary servo unavailable: regenerate the matching header and program the new GPIO_0 FPGA image. Walking remains enabled.\n";
+        if (aux.available()) {
+            activeServo = &aux;
+            std::cout << "GPIO_0[0] auxiliary servo enabled. LT/RT to move.\n";
+        }
+        else std::cout << "Auxiliary servo unavailable: program the new GPIO_0 FPGA image. Walking remains enabled.\n";
+        activeSpider = &spider;
+        std::cout << "Walking speed setting: 100%" << std::endl;
         std::cout << "Ready. Release sticks to finish the current step and idle.\n";
 
         int previous = -1;
@@ -127,12 +139,16 @@ int main(int argc, char* argv[])
     catch (const StopRequested&)
     {
         StopGuard() = nullptr;
+        activeSpider = nullptr;
+        activeServo = nullptr;
         std::cout << "\nSpider stopped.\n";
         return 0;
     }
     catch (const std::exception& e)
     {
         StopGuard() = nullptr;
+        activeSpider = nullptr;
+        activeServo = nullptr;
         std::cerr << "\nStopped: " << e.what() << std::endl;
         return 1;
     }

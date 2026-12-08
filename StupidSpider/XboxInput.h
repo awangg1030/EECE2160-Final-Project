@@ -15,11 +15,13 @@
 #include <string>
 #include <iostream>
 #include "Stop.h"
+#include "WalkSpeed.h"
 
 struct PadState {
     float forward = 0, turn = 0;
     float lt = 0, rt = 0;
     bool arm = false, stop = false, reset = false;
+    int speedDelta = 0;
 };
 
 class Pad {
@@ -32,6 +34,9 @@ class USBPad : public Pad {
     int fd = -1;
     input_absinfo ly{}, rx{}, lt{}, rt{};
     bool stopLatched = false;
+    SpeedButtons speedButtons;
+    bool hatUp = false, hatDown = false;
+    bool keyUp = false, keyDown = false;
     static bool bit(const unsigned char* bits, int code) {
         return (bits[code / 8] >> (code % 8)) & 1;
     }
@@ -88,6 +93,7 @@ public:
         }
         if (p.revents & (POLLERR | POLLHUP | POLLNVAL))
             throw std::runtime_error("Xbox controller disconnected");
+        s.speedDelta = 0;
         input_event ev{};
         // Drain queued events; latch stop presses even if released between polls.
         for (int i = 0; i < 256; ++i) {
@@ -95,6 +101,16 @@ public:
             if (n == sizeof(ev)) {
                 if (ev.type == EV_KEY && ev.value &&
                     (ev.code == BTN_EAST || ev.code == BTN_START)) stopLatched = true;
+                if (ev.type == EV_ABS && ev.code == ABS_HAT0Y) {
+                    hatUp = ev.value < 0;
+                    hatDown = ev.value > 0;
+                    s.speedDelta += speedButtons.update(hatUp || keyUp, hatDown || keyDown);
+                }
+                if (ev.type == EV_KEY && (ev.code == BTN_DPAD_UP || ev.code == BTN_DPAD_DOWN)) {
+                    if (ev.code == BTN_DPAD_UP) keyUp = ev.value != 0;
+                    else keyDown = ev.value != 0;
+                    s.speedDelta += speedButtons.update(hatUp || keyUp, hatDown || keyDown);
+                }
                 if (ev.type == EV_SYN && ev.code == SYN_DROPPED)
                     throw std::runtime_error("Controller input queue overflow");
             } else if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
@@ -130,6 +146,7 @@ class RelayPad : public Pad {
     int used = 0;
     bool received = false;
     PadState last;
+    SpeedButtons speedButtons;
     std::chrono::steady_clock::time_point heartbeat;
 public:
     explicit RelayPad(const std::string& peer) {
@@ -178,6 +195,7 @@ public:
         if (steady_clock::now() - heartbeat > milliseconds(300))
             throw std::runtime_error("Controller relay heartbeat lost");
         bool stopSeen = false;
+        int speedDelta = 0;
         int frames = 0;
         while (true) {
             ssize_t n = recv(fd, bytes + used, sizeof(bytes) - used, 0);
@@ -189,13 +207,14 @@ public:
             }
             used += n;
             if (used != 6) continue;
-            if (bytes[0] != 0x59 || bytes[1] > 200 || bytes[2] > 200 || (bytes[3] & ~7u))
+            if (bytes[0] != 0x59 || bytes[1] > 200 || bytes[2] > 200 || (bytes[3] & ~31u))
                 throw std::runtime_error("Invalid relay frame");
             last.forward = (int(bytes[1]) - 100) / 100.0f;
             last.turn = (int(bytes[2]) - 100) / 100.0f;
             last.arm = bytes[3] & 1;
             last.stop = bytes[3] & 2;
             last.reset = bytes[3] & 4;
+            speedDelta += speedButtons.update((bytes[3] & 8) != 0, (bytes[3] & 16) != 0);
             last.lt = bytes[4] / 255.0f;
             last.rt = bytes[5] / 255.0f;
             stopSeen = stopSeen || last.stop;
@@ -207,6 +226,7 @@ public:
         if (!received) return false;
         s = last;
         s.stop = s.stop || stopSeen;
+        s.speedDelta = speedDelta;
         return true;
     }
 };

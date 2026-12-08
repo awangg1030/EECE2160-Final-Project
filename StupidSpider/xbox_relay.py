@@ -49,7 +49,9 @@ def main():
                 arm = bool(p.buttons & 0x1000)
                 stop = bool(p.buttons & (0x2000 | 0x0010))
                 reset = bool(p.buttons & 0x4000)
-                flags = int(arm) | (int(stop) << 1) | (int(reset) << 2)
+                flags = (int(arm) | (int(stop) << 1) | (int(reset) << 2)
+                         | (8 if p.buttons & 0x0001 else 0)
+                         | (16 if p.buttons & 0x0002 else 0))
                 sock.sendall(bytes((0x59, axis(p.ly), axis(p.rx), flags, p.lt, p.rt)))
                 if stop:
                     break
