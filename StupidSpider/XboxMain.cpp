@@ -94,8 +94,11 @@ int main(int argc, char* argv[])
         spider.Init();
         spider.Standup();
         AuxServo aux;
-        if (aux.available()) activeServo = &aux;
-        else std::cout << "Auxiliary servo unavailable: regenerate the matching header and program the new GPIO_0 FPGA image. Walking remains enabled.\n";
+        if (aux.available()) {
+            activeServo = &aux;
+            std::cout << "GPIO_0[0] auxiliary servo enabled. LT/RT to move.\n";
+        }
+        else std::cout << "Auxiliary servo unavailable: program the new GPIO_0 FPGA image. Walking remains enabled.\n";
         activeSpider = &spider;
         std::cout << "Walking speed setting: 100%" << std::endl;
         std::cout << "Ready. Release sticks to finish the current step and idle.\n";

@@ -1,0 +1,4 @@
+# Merge these two assignments into the EXISTING DE10-Nano spider .qsf.
+# This is only a pin-assignment fragment, not a complete Quartus project.
+set_location_assignment PIN_V12 -to GPIO_0[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to GPIO_0[0]
