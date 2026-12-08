@@ -1,14 +1,16 @@
 #include "SpiderLeg.cpp"
+#include "WalkSpeed.h"
 class Spider
 {
     MMap map;
     SpiderLeg legs[6];
     int next = 0;
     int direction = 0;
+    WalkSpeed walkingSpeed;
     const int groups[2][3] = {{0,4,2},{3,1,5}};
     const float hip[6] = {-20,0,20,-20,0,20};
     const float down = 45, up = 60, ankle = 45;
-    void WaitReady()
+    void WaitReady(int settleMs = 250)
     {
         auto start = std::chrono::steady_clock::now();
         Pause(40);
@@ -23,7 +25,7 @@ class Spider
                 throw std::runtime_error("Servo ready timeout");
             Pause(10);
         }
-        Pause(250);
+        Pause(settleMs);
     }
     void Knees(int group, float angle)
     {
@@ -37,10 +39,11 @@ class Spider
     void Step(int dir, float right, float left)
     {
         if (direction != 0 && direction != dir) Reset();
-        Knees(next, up); WaitReady();
+        const int settle = walkingSpeed.settleMs();
+        Knees(next, up); WaitReady(settle);
         Hips(next, right, left);
-        Hips(1-next, -right, -left); WaitReady();
-        Knees(next, down); WaitReady();
+        Hips(1-next, -right, -left); WaitReady(settle);
+        Knees(next, down); WaitReady(settle);
         next = 1-next;
         direction = dir;
     }
@@ -95,6 +98,8 @@ public:
         }
         next = direction = 0;
     }
+    bool AdjustWalkingSpeed(int delta) { return walkingSpeed.adjust(delta); }
+    int WalkingSpeedPercent() const { return walkingSpeed.percent(); }
     void MoveForward()  { Step(1, 12, 12); }
     void MoveBackward() { Step(2,-12,-12); }
     void LeftTurn()     { Step(3, 12,-12); }

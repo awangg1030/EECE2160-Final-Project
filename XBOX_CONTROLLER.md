@@ -63,6 +63,8 @@ Restart the Windows command. Release A and press A with centered sticks to stand
 | Left stick up/down | Forward/backward |
 | Right stick left/right | Turn left/right (turn takes priority) |
 | X | Reset to standing pose |
+| D-pad up | Increase walking speed setting by 5 percentage points |
+| D-pad down | Decrease walking speed setting by 5 percentage points |
 | LT | Move auxiliary servo left |
 | RT | Move auxiliary servo right |
 | Both triggers released | Hold auxiliary servo position |
@@ -70,7 +72,7 @@ Restart the Windows command. Release A and press A with centered sticks to stand
 | Ctrl+C | Stop and disable servo PWM |
 | Sticks released | Finish current gait step and idle |
 
-Stick dead zone is 25%. The existing gait uses fixed-size steps; this is not proportional speed control. A/B/Menu are intentionally used instead of the RC arm channel. Releasing sticks does not disable motors; a stop may drop the body, so support it. USB disconnect, relay disconnect, servo-ready timeout and normal signal shutdown stop the motors through the existing Spider destructor. A software stop is not a hardware emergency stop and cannot protect against a kernel freeze or power/control hardware failure.
+Stick dead zone is 25%. The gait uses fixed-size steps. D-pad speed starts at 100%, bounded to 50–150%, and changes once per press. The setting adjusts the gait's post-ready settling delay inversely (250 ms at 100%, 167 ms at 150%, 500 ms at 50%), not the servo slew register, stance, or measured ground speed. Changes apply to the next gait step; stand-up/reset use their original delays. A/B/Menu are intentionally used instead of the RC arm channel. Releasing sticks does not disable motors; a stop may drop the body, so support it. USB disconnect, relay disconnect, servo-ready timeout and normal signal shutdown stop the motors through the existing Spider destructor. A software stop is not a hardware emergency stop and cannot protect against a kernel freeze or power/control hardware failure.
 
 ## Troubleshooting
 
@@ -102,3 +104,7 @@ LT and RT move the optional auxiliary servo in opposite directions at up to 30 d
 - Brown/black to supply ground and board ground (JP1 pin 12 is GND). Power off before wiring. Verify the pin-1 marking on your board; never power the servo from the FPGA I/O pin.
 
 The old generated FPGA artifacts are deliberately retained for backup. No Quartus compilation or physical verification was performed in this environment.
+
+## Windows PowerShell relay (no Python)
+
+Download `StupidSpider/xbox_relay.ps1` and run it from Windows PowerShell after starting the board listener: `& .\xbox_relay.ps1 -BoardIP 192.168.1.113` (use your board address). If script execution is restricted by lab policy, ask lab staff or paste the script body as an interactive block. Update both the board executable and Windows relay for D-pad support. The six-byte packet size and prior button flags are unchanged; the new bits 8 and 16 carry up/down. Old relay clients work without speed adjustment. Stop the programs before updating files. `make -B xbox` rebuilds the executable; `make test-xbox` tests the speed adjustment and auxiliary servo math. No FPGA regeneration is required for walking speed.
