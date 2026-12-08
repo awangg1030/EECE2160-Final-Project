@@ -47,7 +47,7 @@ class USBPad : public Pad {
                ioctl(candidate, EVIOCGBIT(EV_KEY, sizeof(keyBits)), keyBits) >= 0 &&
                bit(absBits, ABS_Y) && bit(absBits, ABS_RX) &&
                bit(keyBits, BTN_SOUTH) && bit(keyBits, BTN_EAST) &&
-               bit(keyBits, BTN_START) && bit(keyBits, BTN_NORTH);
+               bit(keyBits, BTN_START) && bit(keyBits, BTN_X);
     }
 public:
     explicit USBPad(const std::string& path) {
@@ -103,8 +103,8 @@ public:
         s.turn = normalized(rx);
         s.arm = bit(keys, BTN_SOUTH);
         s.stop = stopLatched || bit(keys, BTN_EAST) || bit(keys, BTN_START);
-        // Xbox X is BTN_WEST on xpad; BTN_NORTH is commonly Y.
-        s.reset = bit(keys, BTN_WEST);
+        // The USB xpad driver uses the historical BTN_X alias (BTN_NORTH).
+        s.reset = bit(keys, BTN_X);
         stopLatched = false;
         return true;
     }
